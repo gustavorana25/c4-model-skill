@@ -6,7 +6,7 @@ Quando: existe um plano de implementação (ou ele acabou de ser escrito) e o hu
 
 1. Leia o plano inteiro. Se já existe um `arch.yaml` deste sistema ou de uma versão anterior do plano, siga `playbooks/retomar.md` e parta dele.
 2. Escolha a `notation` (`references/notacoes.md`). Para software, é `c4` e pode omitir.
-3. Escreva `<nome-do-plano>.arch.yaml` ao lado do plano, seguindo `references/yaml.md`. Um `step` por passo do plano, de 1 a 3 `flows`, `constraints` onde há decisão que importa.
+3. Escreva `<nome-do-plano>.arch.yaml` ao lado do plano, seguindo `references/yaml.md`. Um `step` por passo do plano, de 1 a 3 `flows`, `change` em cada elemento que muda (o que muda nele, numa frase curta), `constraints` onde há decisão que importa.
 4. Rode `python3 scripts/arch_url.py encode <plano>.arch.yaml`. Erros: corrija e rode de novo; não entregue link sem passar. Avisos: corrija se fizer sentido (ex.: algo novo que não abre até o código).
 5. Entregue o link. Com navegador embutido, abra o link lá e siga `playbooks/escutar.md`. Sem navegador, mande o link no chat.
 6. Para cada pedido de mudança, no chat ou num comentário: altere o YAML, rode `encode` de novo, entregue o link novo (ou `load()` se estiver escutando) e diga no chat o que mudou.
