@@ -17,6 +17,7 @@ elements:
     type: system
     name: Plataforma
     status: changed
+    change: El login gana un segundo paso para quien activó el 2FA
     children:
       # ------------------------------------------------------------ Web App
       - id: web-app
@@ -38,32 +39,33 @@ elements:
                 name: LoginPage
                 path: apps/web/src/pages/login.tsx
                 status: changed
-                description: Después de la contraseña, pide el código cuando la API responde que falta el segundo factor
+                change: Después de la contraseña, pide el código cuando la API responde que falta el segundo factor
               - id: auth-api-client
                 type: code
                 name: authApi
                 path: apps/web/src/lib/auth-api.ts
                 status: changed
-                description: Gana POST /login/2fa y POST /2fa/setup
+                change: Gana POST /login/2fa y POST /2fa/setup
                 constraints:
                   - Tipos generados de contracts/auth.openapi.yaml; nada escrito a mano
           - id: two-factor-ui
             type: component
             name: Pantallas de 2FA
             status: new
+            change: "Pantallas nuevas: escribir el código y activar el 2FA"
             children:
               - id: two-factor-prompt
                 type: code
                 name: TwoFactorPrompt
                 path: apps/web/src/components/two-factor-prompt.tsx
                 status: new
-                description: Campo de 6 dígitos, opción "recibir por SMS" e intentos restantes
+                change: Campo de 6 dígitos, opción "recibir por SMS" e intentos restantes
               - id: two-factor-setup
                 type: code
                 name: TwoFactorSetup
                 path: apps/web/src/pages/settings/two-factor.tsx
                 status: new
-                description: Muestra el código QR para la app autenticadora y confirma el primer código
+                change: Muestra el código QR para la app autenticadora y confirma el primer código
 
       # ------------------------------------------------------------ Auth API
       - id: auth-api
@@ -87,7 +89,7 @@ elements:
                 name: LoginController
                 path: src/auth/login.controller.ts
                 status: changed
-                description: Verifica la contraseña; con 2FA activo, crea un desafío en vez de abrir la sesión
+                change: Verifica la contraseña; con 2FA activo, crea un desafío en vez de abrir la sesión
               - id: create-session
                 type: code
                 name: createSession
@@ -97,6 +99,7 @@ elements:
             type: component
             name: Segundo factor
             status: new
+            change: Comprueba el código del segundo factor y activa el 2FA
             constraints:
               - El desafío dura 5 minutos y acepta como máximo 5 intentos
               - El secreto TOTP se guarda cifrado en la base (clave en KMS), nunca en logs
@@ -106,13 +109,13 @@ elements:
                 name: TwoFactorController
                 path: src/auth/two-factor/two-factor.controller.ts
                 status: new
-                description: POST /login/2fa verifica el código; POST /2fa/setup activa el 2FA
+                change: POST /login/2fa verifica el código; POST /2fa/setup activa el 2FA
               - id: verify-totp
                 type: code
                 name: verifyTotp
                 path: src/auth/two-factor/verify-totp.ts
                 status: new
-                description: Verifica el código de 6 dígitos (RFC 6238)
+                change: Verifica el código de 6 dígitos (RFC 6238)
                 constraints:
                   - Acepta solo el paso actual y el anterior (30 s cada uno)
               - id: send-sms-code
@@ -120,7 +123,7 @@ elements:
                 name: sendSmsCode
                 path: src/auth/two-factor/send-sms-code.ts
                 status: new
-                description: Genera un código de un solo uso y lo envía por SMS
+                change: Genera un código de un solo uso y lo envía por SMS
                 constraints:
                   - Como máximo 3 SMS por usuario cada 10 minutos
               - id: challenge-repo
@@ -128,7 +131,7 @@ elements:
                 name: ChallengeRepository
                 path: src/auth/two-factor/challenge.repository.ts
                 status: new
-                description: Crea, lee e invalida desafíos de inicio de sesión
+                change: Crea, lee e invalida desafíos de inicio de sesión
 
       # ------------------------------------------------------------ Users DB
       - id: users-db
@@ -152,13 +155,13 @@ elements:
                 name: add_two_factor
                 path: db/migrations/20261110_add_two_factor.sql
                 status: new
-                description: ADD COLUMN two_factor_secret, two_factor_enabled_at
+                change: ADD COLUMN two_factor_secret, two_factor_enabled_at
               - id: user-model
                 type: code
                 name: User
                 path: src/users/user.model.ts
                 status: changed
-                description: El modelo gana twoFactorEnabled y el secreto cifrado
+                change: El modelo gana twoFactorEnabled y el secreto cifrado
 
       # ------------------------------------------------------------ Redis
       - id: challenges-cache
@@ -166,12 +169,13 @@ elements:
         name: Caché de desafíos
         tech: Redis
         status: new
-        description: Desafíos de inicio de sesión pendientes, con expiración
+        change: Guarda los desafíos de login pendientes hasta que expiran
         children:
           - id: login-challenges
             type: component
             name: Desafíos de inicio de sesión
             status: new
+            change: Un desafío por login a la espera del código
             constraints:
               - Expiran solos (TTL de 5 min); no queda nada por limpiar
             children:
@@ -180,7 +184,7 @@ elements:
                 name: challenge:{id}
                 path: src/auth/two-factor/challenge.schema.ts
                 status: new
-                description: userId, intentos y método (app o SMS)
+                change: userId, intentos y método (app o SMS)
 
   - id: autenticador
     type: external
@@ -191,7 +195,7 @@ elements:
     type: external
     name: Proveedor de SMS
     status: new
-    description: Entrega el código cuando el usuario no tiene la app
+    change: Empieza a entregar el código a quien no tiene la app
 
 relations:
   # usuario y web

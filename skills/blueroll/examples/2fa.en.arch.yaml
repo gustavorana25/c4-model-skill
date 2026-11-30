@@ -17,6 +17,7 @@ elements:
     type: system
     name: Platform
     status: changed
+    change: Login gets a second step for users who turned on 2FA
     children:
       # ------------------------------------------------------------ Web App
       - id: web-app
@@ -38,32 +39,33 @@ elements:
                 name: LoginPage
                 path: apps/web/src/pages/login.tsx
                 status: changed
-                description: After the password, asks for the code when the API says the second factor is missing
+                change: After the password, asks for the code when the API says the second factor is missing
               - id: auth-api-client
                 type: code
                 name: authApi
                 path: apps/web/src/lib/auth-api.ts
                 status: changed
-                description: Gains POST /login/2fa and POST /2fa/setup
+                change: Gains POST /login/2fa and POST /2fa/setup
                 constraints:
                   - Types generated from contracts/auth.openapi.yaml; nothing handwritten
           - id: two-factor-ui
             type: component
             name: 2FA screens
             status: new
+            change: "New screens: enter the code and turn on 2FA"
             children:
               - id: two-factor-prompt
                 type: code
                 name: TwoFactorPrompt
                 path: apps/web/src/components/two-factor-prompt.tsx
                 status: new
-                description: 6-digit field, a "send me an SMS" option and the attempts left
+                change: 6-digit field, a "send me an SMS" option and the attempts left
               - id: two-factor-setup
                 type: code
                 name: TwoFactorSetup
                 path: apps/web/src/pages/settings/two-factor.tsx
                 status: new
-                description: Shows the QR code for the authenticator app and confirms the first code
+                change: Shows the QR code for the authenticator app and confirms the first code
 
       # ------------------------------------------------------------ Auth API
       - id: auth-api
@@ -87,7 +89,7 @@ elements:
                 name: LoginController
                 path: src/auth/login.controller.ts
                 status: changed
-                description: Checks the password; with 2FA on, creates a challenge instead of opening the session
+                change: Checks the password; with 2FA on, creates a challenge instead of opening the session
               - id: create-session
                 type: code
                 name: createSession
@@ -97,6 +99,7 @@ elements:
             type: component
             name: Second factor
             status: new
+            change: Checks the second-factor code and turns on 2FA
             constraints:
               - A challenge lasts 5 minutes and accepts at most 5 attempts
               - The TOTP secret is encrypted in the database (key in KMS), never logged
@@ -106,13 +109,13 @@ elements:
                 name: TwoFactorController
                 path: src/auth/two-factor/two-factor.controller.ts
                 status: new
-                description: POST /login/2fa checks the code; POST /2fa/setup turns 2FA on
+                change: POST /login/2fa checks the code; POST /2fa/setup turns 2FA on
               - id: verify-totp
                 type: code
                 name: verifyTotp
                 path: src/auth/two-factor/verify-totp.ts
                 status: new
-                description: Checks the 6-digit code (RFC 6238)
+                change: Checks the 6-digit code (RFC 6238)
                 constraints:
                   - Accepts only the current and the previous step (30 s each)
               - id: send-sms-code
@@ -120,7 +123,7 @@ elements:
                 name: sendSmsCode
                 path: src/auth/two-factor/send-sms-code.ts
                 status: new
-                description: Generates a one-time code and sends it by SMS
+                change: Generates a one-time code and sends it by SMS
                 constraints:
                   - At most 3 SMS per user every 10 minutes
               - id: challenge-repo
@@ -128,7 +131,7 @@ elements:
                 name: ChallengeRepository
                 path: src/auth/two-factor/challenge.repository.ts
                 status: new
-                description: Creates, reads and invalidates login challenges
+                change: Creates, reads and invalidates login challenges
 
       # ------------------------------------------------------------ Users DB
       - id: users-db
@@ -152,13 +155,13 @@ elements:
                 name: add_two_factor
                 path: db/migrations/20261110_add_two_factor.sql
                 status: new
-                description: ADD COLUMN two_factor_secret, two_factor_enabled_at
+                change: ADD COLUMN two_factor_secret, two_factor_enabled_at
               - id: user-model
                 type: code
                 name: User
                 path: src/users/user.model.ts
                 status: changed
-                description: Model gains twoFactorEnabled and the encrypted secret
+                change: Model gains twoFactorEnabled and the encrypted secret
 
       # ------------------------------------------------------------ Redis
       - id: challenges-cache
@@ -166,12 +169,13 @@ elements:
         name: Challenge cache
         tech: Redis
         status: new
-        description: Pending login challenges, with expiry
+        change: Keeps pending login challenges until they expire
         children:
           - id: login-challenges
             type: component
             name: Login challenges
             status: new
+            change: One challenge per login waiting for the code
             constraints:
               - They expire on their own (5-minute TTL); nothing to clean up later
             children:
@@ -180,7 +184,7 @@ elements:
                 name: challenge:{id}
                 path: src/auth/two-factor/challenge.schema.ts
                 status: new
-                description: userId, attempts and method (app or SMS)
+                change: userId, attempts and method (app or SMS)
 
   - id: autenticador
     type: external
@@ -191,7 +195,7 @@ elements:
     type: external
     name: SMS provider
     status: new
-    description: Delivers the code when the user doesn't have the app
+    change: Starts delivering the code to users without the app
 
 relations:
   # user and web

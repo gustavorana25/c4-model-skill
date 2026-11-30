@@ -7,6 +7,7 @@ import type { ArchElement } from "../../lib/types";
 import { useT, type Key } from "../../i18n";
 import { useStore } from "../../store";
 import { SectionTitle } from "../ui";
+import { ChangeTree } from "./ChangeTree";
 
 const KINDS = ["new", "changed", "removed"] as const;
 
@@ -19,7 +20,6 @@ export function Summary() {
 function PlanSummary() {
   const doc = useStore((s) => s.doc)!;
   const model = useStore((s) => s.model)!;
-  const goto = useStore((s) => s.goto);
   const t = useT();
 
   const els = [...model.index.values()];
@@ -49,20 +49,10 @@ function PlanSummary() {
       </div>
 
       {touched ? (
-        groups
-          .filter((g) => g.els.length)
-          .map(({ k, els }) => (
-            <section key={k}>
-              <SectionTitle>
-                <span style={{ color: STATUS_META[k].ink }}>{t(`status.${k}.plural`)}</span>
-              </SectionTitle>
-              <ul className="overflow-hidden rounded-xl border border-line">
-                {els.map((e, i) => (
-                  <ElementRow key={e.id} el={e} first={!i} onClick={() => goto(e.id)} />
-                ))}
-              </ul>
-            </section>
-          ))
+        <section>
+          <SectionTitle>{t("side.change")}</SectionTitle>
+          <ChangeTree roots={doc.elements} />
+        </section>
       ) : (
         <p className="text-[13px] text-subtle">{t("sum.nothingMarked")}</p>
       )}

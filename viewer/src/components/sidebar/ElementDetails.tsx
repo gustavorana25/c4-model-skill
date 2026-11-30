@@ -1,10 +1,10 @@
 import { ElementIcon } from "../ElementIcon";
 import { ArrowRight, ChevronRight, FileText, MessageCircle } from "lucide-react";
 import { typeMeta } from "../../lib/notation";
-import { childChanges, descendants, hasChildren, statusOf, type Model } from "../../lib/model";
+import { descendants, hasChanges, hasChildren, statusOf, type Model } from "../../lib/model";
 import { STATUS_META } from "../../lib/meta";
-import type { ArchElement, Relation } from "../../lib/types";
-import { countsText } from "../canvas/ElementNode";
+import type { Relation } from "../../lib/types";
+import { ChangeTree } from "./ChangeTree";
 import { useT } from "../../i18n";
 import { useStore } from "../../store";
 import { Button, SectionTitle, StatusPill } from "../ui";
@@ -70,7 +70,12 @@ export function ElementDetails({ id }: { id: string }) {
         </section>
       )}
 
-      {hasChildren(el) && <InsideChanges el={el} />}
+      {hasChildren(el) && hasChanges(el) && (el.children ?? []).some(hasChanges) && (
+        <section>
+          <SectionTitle>{t("side.insideChanges")}</SectionTitle>
+          <ChangeTree roots={el.children!} />
+        </section>
+      )}
 
       {(!!el.constraints?.length || el.notes) && (
         <section>
@@ -121,39 +126,6 @@ export function ElementDetails({ id }: { id: string }) {
         <MessageCircle size={15} /> {t("side.ask")} <kbd className="ml-1 text-[11px] text-subtle">C</kbd>
       </Button>
     </div>
-  );
-}
-
-/** Os filhos diretos que mudam, com o change de cada um (o detalhe dos netos fica no filho). */
-function InsideChanges({ el }: { el: ArchElement }) {
-  const goto = useStore((s) => s.goto);
-  const t = useT();
-  const lines = childChanges(el);
-  if (!lines.length) return null;
-  return (
-    <section>
-      <SectionTitle>{t("side.insideChanges")}</SectionTitle>
-      <ul className="overflow-hidden rounded-xl border border-line">
-        {lines.map((l, i) => (
-          <li key={l.el.id} className={i ? "border-t border-line" : ""}>
-            <button
-              type="button"
-              onClick={() => goto(l.el.id)}
-              className="group flex w-full cursor-pointer items-start gap-2.5 bg-[#121824] px-3 py-2 text-left text-[13px] transition hover:bg-hover"
-            >
-              <span className="mt-[7px] size-2 shrink-0 rounded-full" style={{ background: STATUS_META[l.tone].stroke }} />
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium text-fg">{l.el.name}</span>
-                <span className="block text-[12.5px] leading-snug text-muted">
-                  {[l.text, l.counts && countsText(l.counts, t)].filter(Boolean).join(" · ") || t(`status.${l.tone}`)}
-                </span>
-              </span>
-              <ArrowRight size={14} className="mt-1 shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-fg" />
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
 

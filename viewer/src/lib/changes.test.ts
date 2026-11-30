@@ -14,7 +14,7 @@ describe("resumo de mudanças do card fechado", () => {
     const lines = childChanges(el("auth-api"));
     expect(lines.map((l) => l.el.id)).toEqual(["login", "two-factor"]);
     expect(lines[0]).toMatchObject({ tone: "changed", text: "Responder com um desafio, sem sessão, quando o usuário tem 2FA" });
-    expect(lines[1]).toMatchObject({ tone: "new", text: null });
+    expect(lines[1]).toMatchObject({ tone: "new", text: "Confere o código do segundo fator e ativa o 2FA" });
     expect(lines[1].counts?.new).toBeGreaterThan(0);
   });
 
