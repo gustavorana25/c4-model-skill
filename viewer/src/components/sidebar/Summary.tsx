@@ -73,7 +73,11 @@ function PlanSummary() {
 }
 
 function ElementRow({ el, first, onClick }: { el: ArchElement; first: boolean; onClick: () => void }) {
-  const T = typeMeta(useStore((s) => s.model!.notation), el.type);
+  const model = useStore((s) => s.model!);
+  const T = typeMeta(model.notation, el.type);
+  const parentId = model.parent.get(el.id);
+  const parent = parentId ? model.index.get(parentId) : undefined;
+  const st = statusOf(el);
   return (
     <li className={first ? "" : "border-t border-line"}>
       <button
@@ -84,9 +88,15 @@ function ElementRow({ el, first, onClick }: { el: ArchElement; first: boolean; o
         <ElementIcon el={el} size={14} className="shrink-0" style={{ color: T.ink }} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium text-fg">{el.name}</span>
+          {el.change && (
+            <span className="block text-[12.5px] leading-snug" style={{ color: STATUS_META[st === "unchanged" ? "changed" : st].ink }}>
+              {el.change}
+            </span>
+          )}
           <span className="block truncate text-[12px] text-subtle">
             {T.label}
             {el.tech && ` · ${el.tech}`}
+            {parent && ` · ${parent.name}`}
           </span>
         </span>
         <ArrowRight size={14} className="shrink-0 text-subtle transition group-hover:translate-x-0.5 group-hover:text-fg" />

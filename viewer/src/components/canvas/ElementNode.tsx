@@ -5,9 +5,9 @@ import { memo } from "react";
 import type { ElementFlowNode } from "../../lib/layout";
 import { STATUS_META } from "../../lib/meta";
 import { typeMeta } from "../../lib/notation";
-import { statusOf } from "../../lib/model";
+import { CHANGE_LINES, childChanges, statusOf, type ChangeCounts, type ChangeLine } from "../../lib/model";
 import type { Status } from "../../lib/types";
-import { useT } from "../../i18n";
+import { useT, type Key } from "../../i18n";
 import { useStore } from "../../store";
 import { cn, StatusPill } from "../ui";
 import { TypeMark } from "./TypeMark";
@@ -65,6 +65,12 @@ export const ElementNode = memo(function ElementNode({ data }: NodeProps<Element
       </div>
       <div className={cn("mt-1 shrink-0 break-words text-[14.5px] font-semibold leading-[19px] text-fg", st === "removed" && "line-through")}>{el.name}</div>
       {el.description && <div className="mt-1 line-clamp-4 shrink-0 text-[12px] leading-4 text-muted">{el.description}</div>}
+      {el.change && (
+        <div className="mt-1 line-clamp-2 shrink-0 text-[12px] leading-4" style={{ color: STATUS_META[st === "unchanged" ? "changed" : st].ink }} title={el.change}>
+          {el.change}
+        </div>
+      )}
+      {hasChildren && <ChangeSummary lines={childChanges(el)} />}
       {hasFooter(st, hasChildren) && (
       <div className="mt-auto flex shrink-0 items-center gap-1.5 pt-2">
         {st !== "unchanged" && <StatusPill status={st} upper />}
@@ -90,3 +96,39 @@ export const ElementNode = memo(function ElementNode({ data }: NodeProps<Element
     </div>
   );
 });
+
+/**
+ * Card fechado: o que muda dentro dele, um filho por linha (nome e change, ou o que muda dentro do filho).
+ * Passou de CHANGE_LINES, a última linha vira "+N mudanças", para o card não crescer sem limite.
+ */
+function ChangeSummary({ lines }: { lines: ChangeLine[] }) {
+  const t = useT();
+  if (!lines.length) return null;
+  const over = lines.length > CHANGE_LINES;
+  const shown = over ? lines.slice(0, CHANGE_LINES - 1) : lines;
+  return (
+    <ul className="mt-2 shrink-0 border-t border-[#273042] pt-1.5 text-[11.5px] leading-[17px]">
+      {shown.map((l) => {
+        const text = l.text ?? (l.counts ? countsText(l.counts, t) : t(`status.${l.tone}`).toLowerCase());
+        return (
+          <li key={l.el.id} className="flex min-w-0 items-center gap-1.5" title={`${l.el.name} · ${text}`}>
+            <span className="size-1.5 shrink-0 rounded-full" style={{ background: STATUS_META[l.tone].stroke }} />
+            <span className="truncate">
+              <span className="font-medium text-fg-2">{l.el.name}</span>
+              <span className="text-muted"> · {text}</span>
+            </span>
+          </li>
+        );
+      })}
+      {over && <li className="pl-3 text-subtle">{t("node.moreChanges", lines.length - shown.length)}</li>}
+    </ul>
+  );
+}
+
+/** "2 alterados, 1 novo" */
+export function countsText(c: ChangeCounts, t: ReturnType<typeof useT>): string {
+  return (["changed", "new", "removed"] as const)
+    .filter((k) => c[k])
+    .map((k) => `${c[k]} ${t((c[k] === 1 ? `status.${k}` : `status.${k}.plural`) as Key).toLowerCase()}`)
+    .join(", ");
+}

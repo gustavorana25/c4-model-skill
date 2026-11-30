@@ -38,7 +38,7 @@ Processo, infra, domínio ou jornada usam os mesmos playbooks (`revisar-plano` p
 
 ## Referências
 
-- `references/yaml.md`: regras do `arch.yaml` (escopo, `status`, relações, `steps`, `flows`, `constraints`, idioma, e o que só vale em C4).
+- `references/yaml.md`: regras do `arch.yaml` (escopo, `status`, `change`, relações, `steps`, `flows`, `constraints`, idioma, e o que só vale em C4).
 - `references/notacoes.md`: como escolher a `notation` e declarar tipos próprios.
 - `schema/arch.v1.json`: o schema. Exemplos em `examples/`.
 

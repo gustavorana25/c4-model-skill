@@ -91,6 +91,46 @@ export function hasChanges(el: ArchElement): boolean {
   return statusOf(el) !== "unchanged" || (el.children ?? []).some(hasChanges);
 }
 
+export type ChangeCounts = Partial<Record<Exclude<Status, "unchanged">, number>>;
+
+/** Quantos descendentes o plano cria, altera e remove (sem contar o próprio elemento). */
+export function changeCounts(el: ArchElement): ChangeCounts {
+  const out: ChangeCounts = {};
+  const walk = (e: ArchElement) =>
+    e.children?.forEach((c) => {
+      const st = statusOf(c);
+      if (st !== "unchanged") out[st] = (out[st] ?? 0) + 1;
+      walk(c);
+    });
+  walk(el);
+  return out;
+}
+
+/** Uma linha do resumo do card fechado: um filho direto que muda ou tem algo mudando dentro. */
+export interface ChangeLine {
+  el: ArchElement;
+  /** Cor da bolinha: o status do filho ou, se ele não muda, o que mais muda dentro dele. */
+  tone: Exclude<Status, "unchanged">;
+  /** O change do filho, quando tem. */
+  text: string | null;
+  /** O que muda dentro do filho, quando ele tem filhos que mudam. */
+  counts: ChangeCounts | null;
+}
+
+/** Só um nível abaixo: o detalhe de um neto fica para quando o filho for aberto. */
+export function childChanges(el: ArchElement): ChangeLine[] {
+  return (el.children ?? []).filter(hasChanges).map((c) => {
+    const st = statusOf(c);
+    const counts = changeCounts(c);
+    const any = Object.keys(counts).length > 0;
+    const tone = st !== "unchanged" ? st : counts.changed ? "changed" : counts.new ? "new" : "removed";
+    return { el: c, tone, text: c.change?.trim() || null, counts: any ? counts : null };
+  });
+}
+
+/** Linhas que o card fechado mostra antes do "+N". */
+export const CHANGE_LINES = 3;
+
 /** Em qual view o elemento aparece como caixa. */
 export function focusFor(m: Model, id: string): string | null {
   return m.parent.get(id) ?? null;

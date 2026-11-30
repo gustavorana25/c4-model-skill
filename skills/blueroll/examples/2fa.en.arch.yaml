@@ -24,12 +24,14 @@ elements:
         name: Web App
         tech: React
         status: changed
+        change: Ask for the code after the password and let the user turn on 2FA
         description: Login gets the code step and the 2FA setup screen
         children:
           - id: login-page
             type: component
             name: Login screen
             status: changed
+            change: Go to the code screen when login asks for 2FA
             children:
               - id: login-page-view
                 type: code
@@ -69,12 +71,14 @@ elements:
         name: Auth API
         tech: Node.js
         status: changed
+        change: Two-step login when the user has 2FA on
         description: Authenticates and opens sessions
         children:
           - id: login
             type: component
             name: Login
             status: changed
+            change: Answer with a challenge, no session, when the user has 2FA
             constraints:
               - Wrong password and unknown user get the same answer (don't reveal who has an account)
             children:
@@ -132,6 +136,7 @@ elements:
         name: Users DB
         tech: PostgreSQL
         status: changed
+        change: Store the TOTP secret and whether 2FA is on
         constraints:
           - Additive migration (nullable columns), no table lock
         children:
@@ -139,6 +144,7 @@ elements:
             type: component
             name: users table
             status: changed
+            change: New 2FA columns, in an additive migration
             description: Gains two_factor_secret (encrypted) and two_factor_enabled_at
             children:
               - id: add-two-factor-migration

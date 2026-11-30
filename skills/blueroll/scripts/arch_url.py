@@ -210,6 +210,8 @@ def validate(doc) -> tuple[list[str], list[str]]:
                 errors.append(m("bad_status", p=p, status=el.get("status")))
             if is_system and el.get("status", "unchanged") != "unchanged":
                 warnings.append(m("sys_status", p=p, status=el["status"]))
+            elif el.get("change") and el.get("status", "unchanged") == "unchanged":
+                warnings.append(m("change_unchanged", p=p))
             if "detail" in el:
                 warnings.append(m("old_detail", p=p))
             if el.get("icon") and el["icon"] not in presets()["icons"]:
@@ -427,6 +429,8 @@ def brief(doc: dict, url: str | None = None) -> str:
         lines = [f"- **{el['name']}** (`{el['id']}` · {type_label(notation, el['type'])}{tech} · {status(st)})"]
         if el.get("path"):
             lines.append(f"  - {msg(L, 'file')}: `{el['path']}`")
+        if el.get("change"):
+            lines.append(f"  - {msg(L, 'change')}: {el['change'].strip()}")
         for c in el.get("constraints") or []:
             lines.append(f"  - {msg(L, 'constraint')}: {c}")
         if el.get("notes"):

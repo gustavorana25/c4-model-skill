@@ -24,12 +24,14 @@ elements:
         name: Web App
         tech: React
         status: changed
+        change: Pedir el código después de la contraseña y dejar que el usuario active el 2FA
         description: El inicio de sesión gana el paso del código y la pantalla para activar el 2FA
         children:
           - id: login-page
             type: component
             name: Pantalla de inicio de sesión
             status: changed
+            change: Ir a la pantalla del código cuando el login pide 2FA
             children:
               - id: login-page-view
                 type: code
@@ -69,12 +71,14 @@ elements:
         name: Auth API
         tech: Node.js
         status: changed
+        change: Login en dos pasos cuando el usuario tiene 2FA activo
         description: Autentica y abre sesiones
         children:
           - id: login
             type: component
             name: Login
             status: changed
+            change: Responder con un desafío, sin sesión, cuando el usuario tiene 2FA
             constraints:
               - Contraseña incorrecta y usuario inexistente responden igual (sin revelar quién tiene cuenta)
             children:
@@ -132,6 +136,7 @@ elements:
         name: Users DB
         tech: PostgreSQL
         status: changed
+        change: Guardar el secreto TOTP y si el 2FA está activo
         constraints:
           - Migración aditiva (columnas nullable), sin bloquear la tabla
         children:
@@ -139,6 +144,7 @@ elements:
             type: component
             name: Tabla users
             status: changed
+            change: Columnas nuevas para el 2FA, en una migración aditiva
             description: Gana two_factor_secret (cifrado) y two_factor_enabled_at
             children:
               - id: add-two-factor-migration

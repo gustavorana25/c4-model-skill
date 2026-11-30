@@ -14,6 +14,8 @@ export interface ArchElement {
   /** Ícone deste elemento (nome da lista icons em notations.json); vence o do tipo e o inferido. */
   icon?: string;
   status?: Status;
+  /** O que o plano muda neste elemento, numa frase curta. Só com status new, changed ou removed. */
+  change?: string;
   constraints?: string[];
   notes?: string;
   /** Marcado pelo humano no viewer. */

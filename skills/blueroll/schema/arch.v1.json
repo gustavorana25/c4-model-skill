@@ -159,6 +159,11 @@
         "status": {
           "$ref": "#/$defs/status"
         },
+        "change": {
+          "type": "string",
+          "minLength": 1,
+          "description": "O que o plano muda neste elemento, numa frase curta (\"aceitar task sem critério de aceite\"). Só com status new, changed ou removed. O viewer mostra no card, no card fechado do pai e no Resumo."
+        },
         "constraints": {
           "type": "array",
           "items": {

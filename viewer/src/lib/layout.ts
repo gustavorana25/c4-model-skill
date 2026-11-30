@@ -2,7 +2,7 @@ import ELK, { type ElkNode, type ElkExtendedEdge } from "elkjs/lib/elk.bundled.j
 import { MarkerType, type Edge, type Node } from "@xyflow/react";
 import type { View, ViewEdge } from "./view";
 import type { ArchElement } from "./types";
-import { hasChildren } from "./model";
+import { CHANGE_LINES, childChanges, hasChildren } from "./model";
 import { STATUS_META } from "./meta";
 import { t } from "../i18n";
 
@@ -44,8 +44,18 @@ export function nodeHeight(el: ArchElement): number {
   const usable = NODE_W - 28;
   const nameLines = Math.max(1, Math.ceil((el.name.length * 8.4) / usable));
   const descLines = el.description ? Math.min(4, Math.ceil((el.description.length * 6.5) / usable)) : 0;
+  const changeLines = el.change ? Math.min(2, Math.ceil((el.change.length * 6.5) / usable)) : 0;
+  const rows = changeRows(el);
   const badges = el.status && el.status !== "unchanged" ? true : hasChildren(el);
-  return 24 + 16 + 4 + nameLines * 19 + (descLines ? 4 + descLines * 16 : 0) + (badges ? 30 : 4);
+  return (
+    24 + 16 + 4 + nameLines * 19 + (descLines ? 4 + descLines * 16 : 0) + (changeLines ? 4 + changeLines * 16 : 0) +
+    (rows ? 8 + 7 + rows * 17 : 0) + (badges ? 30 : 4)
+  );
+}
+
+/** Linhas do resumo de mudanças do card fechado: até CHANGE_LINES, a última vira "+N" quando passa. */
+export function changeRows(el: ArchElement): number {
+  return Math.min(childChanges(el).length, CHANGE_LINES);
 }
 
 export function edgeText(e: ViewEdge): [string, string] {
@@ -98,7 +108,9 @@ export async function layoutView(
   };
   const byId = new Map<string, ElkNode>([["root", root]]);
   for (const b of view.boundaries) {
-    const n: ElkNode = { id: b.id, children: [], layoutOptions: { "elk.padding": "[top=52,left=28,bottom=28,right=28]", ...CYCLES } };
+    // o change da caixa aberta vai numa segunda linha do cabeçalho
+    const top = b.change ? 76 : 52;
+    const n: ElkNode = { id: b.id, children: [], layoutOptions: { "elk.padding": `[top=${top},left=28,bottom=28,right=28]`, ...CYCLES } };
     const p = view.boundaryParent.get(b.id);
     (p ? byId.get(p)! : root).children!.push(n);
     byId.set(b.id, n);

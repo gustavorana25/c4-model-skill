@@ -75,7 +75,7 @@ function absolutePositions(nodes: FlowNode[]) {
 /** O idioma entra porque muda a largura dos rótulos de seta ("3 relações"). */
 function layoutKey(doc: ArchDoc, focus: string | null, expanded: ReadonlySet<string>, lang: string) {
   const strip = (els: ArchDoc["elements"]): unknown =>
-    els.map((e) => [e.id, e.name, e.tech, e.description, e.type, e.status, e.children ? strip(e.children) : 0]);
+    els.map((e) => [e.id, e.name, e.tech, e.description, e.type, e.status, e.change, e.children ? strip(e.children) : 0]);
   return JSON.stringify([lang, focus, [...expanded].sort(), strip(doc.elements), doc.relations?.map((r) => [r.from, r.to, r.label, r.protocol, r.status])]);
 }
 

@@ -33,6 +33,15 @@ export const BoundaryNode = memo(function BoundaryNode({ data }: NodeProps<Bound
       )}
       style={open ? { borderColor: tone ? `${tone}66` : "#2C3547" } : undefined}
     >
+      {el.change && (
+        <div
+          className="absolute inset-x-4 top-[38px] truncate text-[12px] leading-4"
+          style={{ color: STATUS_META[st === "unchanged" ? "changed" : st].ink }}
+          title={el.change}
+        >
+          {el.change}
+        </div>
+      )}
       <div className="absolute inset-x-3 top-3 flex items-center gap-2">
         <button
           type="button"
