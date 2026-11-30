@@ -11,6 +11,9 @@ import arch_url as A  # noqa: E402
 import yaml  # noqa: E402
 
 doc = yaml.safe_load((SKILL / "examples" / "pix.arch.yaml").read_text(encoding="utf-8"))
+FIXTURES = ROOT / "viewer" / "src" / "lib" / "__fixtures__"
+# cópia congelada do PIX: os hashes das fixtures foram gerados dela (links antigos continuam abrindo)
+legacy = yaml.safe_load((FIXTURES / "pix.legacy.arch.yaml").read_text(encoding="utf-8"))
 fails = 0
 
 
@@ -33,7 +36,7 @@ check("roundtrip com #hash", A.decode_payload("#" + payload) == doc)
 ts_fixture = ROOT / "viewer" / "src" / "lib" / "__fixtures__" / "pix.ts.hash.txt"
 if ts_fixture.exists():  # gerada pelos testes do viewer (npm test)
     ts_doc = A.decode_payload(ts_fixture.read_text(encoding="utf-8"))
-    expected = copy.deepcopy(doc)
+    expected = copy.deepcopy(legacy)
     expected["approved"] = True
     check("lê hash gerado pelo viewer (TS)", ts_doc == expected)
 else:
@@ -120,7 +123,7 @@ check("plan continua aceitando title no lugar de plan",
 # notações (vocabulário de tipos)
 py_fixture = ROOT / "viewer" / "src" / "lib" / "__fixtures__" / "pix.python.hash.txt"
 check("hash do PIX igual ao de antes das notações (links antigos)",
-      A.encode_payload(doc) == py_fixture.read_text(encoding="utf-8").strip())
+      A.encode_payload(legacy) == py_fixture.read_text(encoding="utf-8").strip())
 for path in sorted((SKILL / "examples").glob("*.arch.yaml")):
     ex = yaml.safe_load(path.read_text(encoding="utf-8"))
     check(f"exemplo {path.name} válido e sem avisos", A.validate(ex) == ([], []))
@@ -162,7 +165,8 @@ check("cor inválida é erro", any("color" in e for e in A.validate({**proc, "ty
 check("ícone desconhecido é aviso", any("ícone" in w for w in A.validate({**proc, "types": [{"id": "time", "label": "T", "icon": "foguete"}]})[1]))
 check("brief usa o rótulo da notação", "(etapa)" in A.brief(proc) and "**R** (raia)" in A.brief(proc))
 infra = {"version": 1, "notation": "infra", "plan": "Réplica",
-         "elements": [{"id": "db-replica", "type": "banco", "name": "Réplica", "tech": "PostgreSQL 16", "status": "new"}],
+         "elements": [{"id": "db-replica", "type": "banco", "name": "Réplica", "tech": "PostgreSQL 16", "status": "new",
+                       "change": "Réplica de leitura nova"}],
          "steps": [{"id": "s1", "title": "Criar", "touches": ["db-replica"]}]}
 check("brief de plano em outra notação", A.validate(infra) == ([], []) and A.brief(infra).startswith("# Plano: Réplica")
       and "(`db-replica` · banco, PostgreSQL 16 · novo)" in A.brief(infra))
@@ -182,7 +186,12 @@ check("lang es: mensagens de validação em espanhol", any("no existe" in e for 
 check("lang inválido é erro", any(e.startswith("lang:") for e in A.validate({**doc, "lang": "fr"})[0]))
 check("lang en: tipo próprio fica como está", "(papel iam)" in A.brief({**aws, "lang": "en"})
       and A.brief({**aws, "lang": "en"}).startswith("# Diagram: "))
-check("lang não muda o hash sem lang", A.encode_payload(doc) == py_fixture.read_text(encoding="utf-8").strip())
+check("lang não muda o hash sem lang", A.encode_payload(legacy) == py_fixture.read_text(encoding="utf-8").strip())
+_sem_change = {k: v for k, v in infra["elements"][0].items() if k != "change"}
+check("elemento que muda sem change é aviso", any("sem 'change'" in w for w in A.validate({**infra, "elements": [_sem_change]})[1]))
+check("change em elemento que não muda é aviso", any("'change' num elemento" in w for w in A.validate(
+    {**infra, "elements": [{**_sem_change, "status": "unchanged", "change": "x"}]})[1]))
+check("brief traz o que muda", "O que muda: Réplica de leitura nova" in A.brief(infra))
 _i18n = __import__("json").loads((SKILL / "schema" / "notations.i18n.json").read_text(encoding="utf-8"))
 check("toda notação tem tradução en e es", all(
     set(_i18n[lg]) == set(A.presets()["notations"]) for lg in ("en", "es")))

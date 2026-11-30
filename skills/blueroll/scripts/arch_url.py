@@ -212,6 +212,8 @@ def validate(doc) -> tuple[list[str], list[str]]:
                 warnings.append(m("sys_status", p=p, status=el["status"]))
             elif el.get("change") and el.get("status", "unchanged") == "unchanged":
                 warnings.append(m("change_unchanged", p=p))
+            elif not is_system and el.get("status", "unchanged") != "unchanged" and not el.get("change"):
+                warnings.append(m("no_change", p=p, status=el["status"]))
             if "detail" in el:
                 warnings.append(m("old_detail", p=p))
             if el.get("icon") and el["icon"] not in presets()["icons"]:

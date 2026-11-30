@@ -5,7 +5,8 @@ import { buildHash, decodeHash, encodeDoc } from "./codec";
 import type { ArchDoc } from "./types";
 
 const here = (p: string) => new URL(p, import.meta.url);
-const example = load(readFileSync(here("../../../skills/blueroll/examples/pix.arch.yaml"), "utf8")) as ArchDoc;
+// cópia congelada do exemplo PIX: as fixtures de hash foram geradas dela (links antigos)
+const example = load(readFileSync(here("./__fixtures__/pix.legacy.arch.yaml"), "utf8")) as ArchDoc;
 
 describe("codec", () => {
   test("lê hash gerado pelo arch_url.py (Python)", async () => {

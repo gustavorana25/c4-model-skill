@@ -15,6 +15,7 @@ elements:
     type: system
     name: Loja Online
     status: changed
+    change: Aceita PIX no checkout e confirma o pedido quando o PSP avisa o pagamento
     children:
       # ------------------------------------------------------------ Web App
       - id: web-app
@@ -22,12 +23,14 @@ elements:
         name: Web App
         tech: Next.js
         status: changed
+        change: Cliente pode escolher PIX e pagar pelo QR Code
         description: Tela de checkout ganha opção PIX e exibição do QR Code
         children:
           - id: checkout-page
             type: component
             name: Checkout Page
             status: changed
+            change: Oferece PIX e mostra o QR Code depois que o cliente escolhe
             description: Página de pagamento do pedido
             children:
               - id: checkout-page-view
@@ -35,25 +38,26 @@ elements:
                 name: CheckoutPage
                 path: apps/web/app/checkout/page.tsx
                 status: changed
-                description: Mostra o QR Code quando o método escolhido é PIX
+                change: Mostra o QR Code quando o método escolhido é PIX
               - id: method-selector
                 type: code
                 name: PaymentMethodSelector
                 path: apps/web/components/payment-method-selector.tsx
                 status: changed
-                description: Ganha a opção PIX ao lado de cartão
+                change: Ganha a opção PIX ao lado de cartão
               - id: payments-api-client
                 type: code
                 name: paymentsApi
                 path: apps/web/lib/payments-api.ts
                 status: changed
-                description: Cliente do POST /payments; passa a aceitar method = pix
+                change: Cliente do POST /payments; passa a aceitar method = pix
                 constraints:
                   - Tipos gerados de contracts/payments.openapi.yaml; nada escrito à mão
           - id: pix-qr
             type: component
             name: PIX QR Code
             status: new
+            change: Tela nova com o QR Code, que avisa quando o pagamento cai
             description: Exibe o QR Code e acompanha o pagamento
             constraints:
               - Mostrar contagem regressiva até a expiração (30 min)
@@ -63,13 +67,13 @@ elements:
                 name: PixQrCode
                 path: apps/web/components/pix-qr-code.tsx
                 status: new
-                description: QR Code, código copia-e-cola e contagem regressiva
+                change: QR Code, código copia-e-cola e contagem regressiva
               - id: use-payment-status
                 type: code
                 name: usePaymentStatus
                 path: apps/web/hooks/use-payment-status.ts
                 status: new
-                description: Consulta o status do pagamento até confirmar ou expirar
+                change: Consulta o status do pagamento até confirmar ou expirar
                 constraints:
                   - Polling a cada 3s, para ao confirmar, expirar ou sair da tela
 
@@ -79,12 +83,14 @@ elements:
         name: Checkout API
         tech: Node.js / Fastify
         status: changed
+        change: Cria a cobrança PIX e recebe a confirmação do PSP
         description: Orquestra o pagamento do pedido
         children:
           - id: payment-router
             type: component
             name: Payment Router
             status: changed
+            change: Encaminha pagamentos PIX para o PIX Handler
             constraints:
               - Escolhe o handler pelo método de pagamento; nada de if/else espalhado
             children:
@@ -93,7 +99,7 @@ elements:
                 name: PaymentsController
                 path: src/payments/payments.controller.ts
                 status: changed
-                description: POST /payments delega ao registro; ganha GET /payments/:id/status
+                change: POST /payments delega ao registro; ganha GET /payments/:id/status
                 constraints:
                   - Segue contracts/payments.openapi.yaml
               - id: method-registry
@@ -101,13 +107,14 @@ elements:
                 name: PaymentMethodRegistry
                 path: src/payments/method-registry.ts
                 status: changed
-                description: Mapa método → handler; ganha a entrada "pix"
+                change: Mapa método → handler; ganha a entrada "pix"
                 constraints:
                   - Registrar o PIX como mais uma entrada do mapa, sem mudar a interface PaymentHandler
           - id: pix-handler
             type: component
             name: PIX Handler
             status: new
+            change: Cria a cobrança PIX no PSP, sem cobrar duas vezes em retentativa
             constraints:
               - Idempotência por txid
               - QR Code expira em 30 minutos
@@ -117,7 +124,7 @@ elements:
                 name: CreatePixCharge
                 path: src/payments/pix/create-pix-charge.ts
                 status: new
-                description: Cria a cobrança no PSP e devolve o QR Code
+                change: Cria a cobrança no PSP e devolve o QR Code
                 constraints:
                   - Gera o txid antes de chamar o PSP e reaproveita o mesmo txid em retentativas
                   - Expiração de 30 minutos enviada na cobrança
@@ -126,7 +133,7 @@ elements:
                 name: PspClient
                 path: src/payments/pix/psp-client.ts
                 status: new
-                description: Cliente HTTP do PSP gerado a partir do contrato
+                change: Cliente HTTP do PSP gerado a partir do contrato
                 constraints:
                   - Segue contracts/psp-cobranca.yaml sem campos extras
               - id: pix-charge-repo
@@ -134,11 +141,12 @@ elements:
                 name: PixChargeRepository
                 path: src/payments/pix/pix-charge.repository.ts
                 status: new
-                description: Grava e busca cobranças por txid
+                change: Grava e busca cobranças por txid
           - id: webhook-receiver
             type: component
             name: Webhook Receiver
             status: new
+            change: Recebe do PSP o aviso de pagamento e repassa para a fila
             constraints:
               - Validar assinatura mTLS do PSP antes de qualquer processamento
               - Responder 200 em < 2s; processamento assíncrono via fila
@@ -148,7 +156,7 @@ elements:
                 name: PspWebhookController
                 path: src/payments/pix/webhook.controller.ts
                 status: new
-                description: Endpoint chamado pelo PSP; valida, publica e responde rápido
+                change: Endpoint chamado pelo PSP; valida, publica e responde rápido
                 constraints:
                   - Nada de I/O além de validar e publicar antes de responder
               - id: signature-verifier
@@ -156,13 +164,13 @@ elements:
                 name: verifyPspSignature
                 path: src/payments/pix/verify-signature.ts
                 status: new
-                description: Confere certificado mTLS e assinatura do corpo
+                change: Confere certificado mTLS e assinatura do corpo
               - id: payment-event-publisher
                 type: code
                 name: PaymentEventPublisher
                 path: src/payments/events/publisher.ts
                 status: new
-                description: Publica PaymentConfirmed na fila
+                change: Publica PaymentConfirmed na fila
           - id: card-handler
             type: component
             name: Card Handler
@@ -174,6 +182,7 @@ elements:
         name: Orders DB
         tech: PostgreSQL
         status: changed
+        change: Guarda o txid do PIX em cada pedido
         constraints:
           - Migração aditiva (coluna pix_txid nullable), sem lock de tabela
         children:
@@ -181,6 +190,7 @@ elements:
             type: component
             name: Tabela orders
             status: changed
+            change: Coluna nova pix_txid, para achar o pedido pelo pagamento
             description: Ganha pix_txid (nullable, índice único parcial)
             constraints:
               - Índice criado com CREATE INDEX CONCURRENTLY
@@ -190,13 +200,13 @@ elements:
                 name: add_pix_txid
                 path: db/migrations/20261106_add_pix_txid.sql
                 status: new
-                description: ADD COLUMN pix_txid + índice único parcial
+                change: ADD COLUMN pix_txid + índice único parcial
               - id: order-model
                 type: code
                 name: Order
                 path: src/orders/order.model.ts
                 status: changed
-                description: Modelo ganha pixTxid opcional
+                change: Modelo ganha pixTxid opcional
 
       # ------------------------------------------------------------ fila
       - id: payment-events
@@ -204,11 +214,13 @@ elements:
         name: payment-events
         tech: SQS
         status: new
+        change: Fila nova que avisa quando um pagamento é confirmado
         children:
           - id: payment-confirmed-event
             type: component
             name: PaymentConfirmed
             status: new
+            change: Evento novo com pedido, txid e valor do pagamento confirmado
             description: Evento de pagamento confirmado
             constraints:
               - Carrega orderId, txid e valor; mudanças só aditivas
@@ -218,7 +230,7 @@ elements:
                 name: PaymentConfirmed schema
                 path: packages/events/payment-confirmed.ts
                 status: new
-                description: Tipo e validação do evento, compartilhado por quem publica e quem consome
+                change: Tipo e validação do evento, compartilhado por quem publica e quem consome
 
       # ------------------------------------------------------------ Order Worker
       - id: order-worker
@@ -226,12 +238,14 @@ elements:
         name: Order Worker
         tech: Node.js
         status: changed
+        change: Confirma pedidos pagos com PIX a partir da fila
         description: Confirma o pedido ao consumir eventos de pagamento
         children:
           - id: payment-events-consumer
             type: component
             name: Payment Events Consumer
             status: new
+            change: Lê a fila de pagamentos e confirma cada pedido uma vez só
             description: Lê payment-events e confirma o pedido
             constraints:
               - Idempotente por txid; evento repetido não confirma duas vezes
@@ -241,13 +255,14 @@ elements:
                 name: handlePaymentConfirmed
                 path: apps/worker/src/handlers/payment-confirmed.ts
                 status: new
-                description: Valida o evento e chama a confirmação do pedido
+                change: Valida o evento e chama a confirmação do pedido
                 constraints:
                   - Mensagem inválida vai para a DLQ, sem retentar
           - id: order-confirmation
             type: component
             name: Order Confirmation
             status: changed
+            change: Passa a confirmar também quando o pagamento chega pela fila
             description: Confirmação do pedido (existente), agora também via evento
             constraints:
               - Mesma regra de confirmação do cartão; só muda quem chama
@@ -257,12 +272,13 @@ elements:
                 name: confirmOrder
                 path: apps/worker/src/orders/confirm-order.ts
                 status: changed
-                description: Aceita confirmação por txid além do id da transação de cartão
+                change: Aceita confirmação por txid além do id da transação de cartão
 
   - id: psp
     type: external
     name: PSP (Provedor PIX)
     status: new
+    change: Passa a gerar as cobranças PIX e avisar quando são pagas
     description: Gera cobranças PIX e notifica pagamentos
 
   - id: gateway-cartao
